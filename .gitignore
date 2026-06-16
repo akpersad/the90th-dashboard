@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# service account key (private — never commit)
+the90th-automation-*.json
+*.serviceaccount.json
