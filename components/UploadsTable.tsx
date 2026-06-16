@@ -20,6 +20,14 @@ const SORTABLE: ReadonlySet<keyof UploadRow> = new Set([
   "views48h",
 ]);
 
+// Labels for the mobile sort control (table headers aren't tappable on cards).
+const SORT_OPTIONS: { field: keyof UploadRow; label: string }[] = [
+  { field: "uploadDate", label: "Date" },
+  { field: "duration", label: "Duration" },
+  { field: "views24h", label: "Views 24h" },
+  { field: "views48h", label: "Views 48h" },
+];
+
 /** Compare two rows by an arbitrary field; nulls always sort last. */
 function compareRows(a: UploadRow, b: UploadRow, field: keyof UploadRow): number {
   const av = a[field];
@@ -42,6 +50,10 @@ const PATH_PILL: Record<number, string> = {
   1: "bg-blue-900 text-blue-300",
   2: "bg-purple-900 text-purple-300",
 };
+
+function pathPillClass(path: number): string {
+  return PATH_PILL[path] ?? "bg-gray-800 text-gray-300";
+}
 
 export default function UploadsTable({
   uploads,
@@ -67,9 +79,9 @@ export default function UploadsTable({
 
   return (
     <section aria-label="Upload log">
-      {/* Filter bar */}
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex gap-2" role="group" aria-label="Filter by path">
+      {/* Filter bar — pills wrap on narrow viewports, count stays on the right. */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by path">
           <FilterPill active={pathFilter === "all"} onClick={() => onPathFilterChange("all")}>
             All Paths
           </FilterPill>
@@ -85,8 +97,94 @@ export default function UploadsTable({
         </span>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+      {/* Mobile sort control — table headers handle sorting at sm+. */}
+      <div className="mb-3 flex items-center gap-2 sm:hidden">
+        <label htmlFor="upload-sort" className="text-xs uppercase tracking-widest text-gray-500">
+          Sort
+        </label>
+        <select
+          id="upload-sort"
+          value={sortField as string}
+          onChange={(e) => onSort(e.target.value as keyof UploadRow)}
+          className="flex-1 rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white focus:border-red-500 focus:outline-none"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.field as string} value={opt.field as string}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => onSort(sortField)}
+          aria-label={`Toggle sort direction (currently ${sortDir === "asc" ? "ascending" : "descending"})`}
+          className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-300 transition-colors hover:text-white"
+        >
+          {sortDir === "asc" ? "↑ Asc" : "↓ Desc"}
+        </button>
+      </div>
+
+      {/* Card list — mobile only. */}
+      <ul className="flex flex-col gap-3 sm:hidden">
+        {rows.length === 0 ? (
+          <li className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-10 text-center text-sm text-gray-500">
+            No uploads to show.
+          </li>
+        ) : (
+          rows.map((row) => (
+            <li
+              key={row.videoId}
+              className="rounded-xl border border-gray-800 bg-gray-900 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-medium text-white">{row.title}</p>
+                <a
+                  href={`https://youtube.com/watch?v=${row.videoId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Watch "${row.title}" on YouTube`}
+                  className="shrink-0 text-lg leading-none text-red-500 transition-colors hover:text-red-400"
+                >
+                  ▶
+                </a>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                <span
+                  className={`rounded px-2 py-0.5 font-medium ${pathPillClass(row.path)}`}
+                >
+                  Path {row.path}
+                </span>
+                <span>{formatDate(row.uploadDate)}</span>
+                <span className="tabular-nums">{formatDuration(row.duration)}</span>
+              </div>
+
+              <p className="mt-2 text-xs text-gray-400">
+                {row.homeTeam} vs {row.awayTeam}
+                {row.venue ? ` · ${row.venue}` : ""}
+              </p>
+
+              <div className="mt-3 flex gap-6 text-xs">
+                <div>
+                  <span className="block uppercase tracking-widest text-gray-500">24h</span>
+                  <span className="tabular-nums text-white">
+                    {row.views24h === null ? "—" : formatNumber(row.views24h)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block uppercase tracking-widest text-gray-500">48h</span>
+                  <span className="tabular-nums text-white">
+                    {row.views48h === null ? "—" : formatNumber(row.views48h)}
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))
+        )}
+      </ul>
+
+      {/* Table — sm and up. */}
+      <div className="hidden overflow-x-auto rounded-xl border border-gray-800 bg-gray-900 sm:block">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
             <tr className="bg-gray-800 text-xs uppercase tracking-widest text-gray-400">
@@ -130,9 +228,7 @@ export default function UploadsTable({
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
-                        PATH_PILL[row.path] ?? "bg-gray-800 text-gray-300"
-                      }`}
+                      className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${pathPillClass(row.path)}`}
                     >
                       Path {row.path}
                     </span>
@@ -189,7 +285,7 @@ function FilterPill({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full px-3 py-1 text-sm transition-colors ${
+      className={`rounded-full px-4 py-2 text-sm transition-colors sm:py-1 ${
         active
           ? "bg-red-500 text-white"
           : "bg-gray-800 text-gray-400 hover:bg-gray-700"

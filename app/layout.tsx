@@ -4,6 +4,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "The 90th — Dashboard",
   description: "Channel analytics for @Watch90th",
+  // Next auto-links /manifest.webmanifest from app/manifest.ts, but declaring it
+  // here is explicit and harmless.
+  manifest: "/manifest.webmanifest",
+  // iOS standalone PWA: installable, full-screen, dark status bar.
+  appleWebApp: {
+    capable: true,
+    title: "The 90th",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {

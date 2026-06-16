@@ -53,30 +53,55 @@ Phases ship one branch at a time → PR → context reset → next phase.
 
 ---
 
-## ⏳ Phase 2 — Access gate, PWA, mobile-first  (NOT STARTED)
+## ✅ Phase 2 — Access gate, PWA, mobile-first  (COMPLETE)
 
-**Suggested branch:** `phase-2-auth-pwa-mobile` off updated `main` (after Phase 1 PR merges).
+**Branch:** `phase-2-auth-pwa-mobile` (off `main`).
 
-1. **Password gate (cookie login page — user's choice).**
-   - `/login` page (styled) → POST to a route handler that compares against env creds
-     (`DASHBOARD_USER` / `DASHBOARD_PASSWORD`, add to `.env.local` + Vercel) and sets a **signed,
-     httpOnly, secure, sameSite=lax** cookie. Sign with a `SESSION_SECRET` env var.
-   - `middleware.ts` protects everything except `/login`, the auth route, and PWA/static assets.
-   - "Stay logged in" friendly (long-lived cookie); include a logout affordance.
-   - No new heavy deps — use Web Crypto (HMAC) for signing; keep it lean.
-2. **PWA (installable, no offline — user's choice).**
-   - `app/manifest.ts` (or `manifest.webmanifest`): name, short_name, `display: "standalone"`,
-     `theme_color`/`background_color: #030712`, start_url, icons.
-   - iOS icons: `apple-touch-icon` (180×180), maskable 192/512 PNGs in `public/`. Design a simple
-     "90" / brand mark. `apple-mobile-web-app-*` meta as needed (check Next 16 metadata docs).
-   - Confirm `viewportFit: cover` + safe-area padding already in `layout.tsx` behave on device.
-3. **Mobile-first rework.**
-   - `UploadsTable`: switch to a **stacked card list under `sm`**, table at `sm+`. Keep sort/filter usable on touch (larger tap targets, pill row scroll/wrap).
-   - Re-check header, stats grid (2-col on mobile is fine), workflow cards on a narrow viewport.
-   - Test at 390×844 (iPhone 13 Pro logical px).
-- Use the design skills here — they're installed. Good first move: `/impeccable init` to set up
-  `PRODUCT.md`/`DESIGN.md` design context, then `ui-ux-pro-max` for palette/type and
-  `emil-design-eng` for motion/polish.
+### What was built
+- **Auth (cookie login).**
+  - `lib/auth.ts` — Web Crypto HMAC-SHA256 sign/verify of a `${payload}.${sig}` token
+    (payload = base64url `{sub, exp}`); constant-time compares for both credentials and signature.
+    No deps, no session store. 30-day expiry ("stay logged in").
+  - `app/api/auth/login/route.ts` (POST) — validates against `DASHBOARD_USER`/`DASHBOARD_PASSWORD`,
+    sets a **signed, httpOnly, secure(prod), sameSite=lax** `the90th_session` cookie.
+  - `app/api/auth/logout/route.ts` (POST) — expires the cookie.
+  - `app/login/page.tsx` — branded, mobile-first login form (client fetch + inline error).
+  - `proxy.ts` — **renamed from `middleware.ts` in Next 16** (exports `proxy`, Node runtime).
+    Matcher protects everything except `api/auth`, `/login`, and PWA/static assets; redirects
+    pages to `/login`, returns 401 JSON for `/api/*`.
+  - Header gained a **Sign out** button (`app/page.tsx`).
+- **PWA (installable, standalone, no offline).**
+  - `app/manifest.ts` — standalone, portrait, `#030712` theme/bg, icons.
+  - Icons generated **in code via `next/og` ImageResponse** (no binary PNGs committed; `sips`
+    can't rasterize SVG): `lib/brand-mark.tsx` ("90", white 9 / red 0, red-glow dark field, maskable-safe
+    padding) → `app/icon.tsx` (512) + `app/apple-icon.tsx` (180). Served at `/icon`, `/apple-icon`.
+  - `layout.tsx` — added `manifest`, `appleWebApp` (capable/title/`black-translucent`) metadata.
+    Next 16 emits the modern standard `mobile-web-app-capable` (Apple deprecated the `apple-` prefix;
+    current iOS honors the standard name + manifest `display:standalone`). Safe-area padding already present.
+- **Mobile-first rework.**
+  - `UploadsTable` — **stacked card list under `sm`**, table at `sm+`. Added a mobile sort
+    `<select>` + direction toggle (headers stay clickable at sm+). Filter pills wrap, bigger tap targets.
+  - Header wraps; wordmark now "THE **90TH**" with red accent.
+- **Tooling:** `eslint.config.mjs` now ignores `.agents/**`, `.codex/**`, `.claude/**`
+  (git-ignored vendored design-skill scripts that were throwing `no-require-imports` errors).
+
+### Verified (dev server, live)
+- Unauthed `/` → 307 → `/login`; unauthed `/api/*` → 401. ✅
+- Bad login → 401; good login → 200 + correct `Set-Cookie` (HttpOnly, SameSite=lax, 30-day Max-Age). ✅
+- Authed `/` → 200; authed `/api/channel-stats` → 200 live data. ✅
+- `/manifest.webmanifest` → 200 JSON; `/icon` + `/apple-icon` → 200 image/png (public, not gated). ✅
+- `<head>`: theme-color, manifest link, apple icons, web-app-capable all injected. ✅
+- `npm run lint` clean; `npm run build` passes (proxy detected, icons/manifest static).
+
+### Env added (`.env.local`, must also be set in Vercel)
+`DASHBOARD_USER` (=`admin` locally), `DASHBOARD_PASSWORD` (random), `SESSION_SECRET` (random hex).
+See CLAUDE.md env table.
+
+### Not done in Phase 2 (deferred to Phase 3, as planned)
+- Design-skill polish pass (`/impeccable init` + audit, `emil` motion). Phase 2 kept the layout
+  functional + responsive; Phase 3 is the dedicated polish/a11y phase.
+- On-device test at 390×844 (verified via responsive code + curl, not a real iPhone yet).
+- Old scaffold `app/favicon.ico` is still linked alongside the new `/icon` (harmless).
 
 ## ⏳ Phase 3 — Polish, a11y & deploy  (NOT STARTED)
 - `impeccable audit`/`critique` + `emil` motion pass; refine micro-interactions, empty/error states.
@@ -94,9 +119,10 @@ Phases ship one branch at a time → PR → context reset → next phase.
   npx skills add emilkowalski/skill
   npx impeccable@latest && npx impeccable install
   ```
-- **Push + PR:** branch `phase-1-data-layer` is committed locally (2 commits) but **not yet pushed**.
-  Remote `origin` = `akpersad/the90th-dashboard`. Push with `git push -u origin phase-1-data-layer`,
-  then open the PR.
+- **Push + PR:** Phase 1 merged to `main` (PR #1). Phase 2 lives on `phase-2-auth-pwa-mobile`
+  (committed locally). Remote `origin` = `akpersad/the90th-dashboard`. Push with
+  `git push -u origin phase-2-auth-pwa-mobile`, then open the PR.
+  **Before deploy:** set `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, `SESSION_SECRET` in Vercel.
 
 ## Confirmed product decisions (from kickoff Q&A)
 - **Auth:** cookie login page (not HTTP Basic).
