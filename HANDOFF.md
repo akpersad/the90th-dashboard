@@ -103,12 +103,64 @@ See CLAUDE.md env table.
 - On-device test at 390×844 (verified via responsive code + curl, not a real iPhone yet).
 - Old scaffold `app/favicon.ico` is still linked alongside the new `/icon` (harmless).
 
-## ⏳ Phase 3 — Polish, a11y & deploy  (NOT STARTED)
-- `impeccable audit`/`critique` + `emil` motion pass; refine micro-interactions, empty/error states.
-- Accessibility sweep (focus order, labels, contrast, reduced-motion already scaffolded).
-- Performance/Lighthouse on mobile; verify no client over-fetching; consider request de-dupe.
-- **Vercel deploy**: import repo, set all env vars (incl. `GOOGLE_SHEET_TAB` optional, `DASHBOARD_*`,
-  `SESSION_SECRET`), confirm middleware runs, test PWA install on the iPhone. Update `README.md`.
+## ✅ Phase 3 — Polish, a11y & deploy-prep  (COMPLETE — deploy is the remaining manual step)
+
+**Branch:** `phase-3-polish-deploy` (off `main`). Carried over the one uncommitted WIP edit from
+Phase 2: `WorkflowStatus` timestamp switched from `formatRelativeTime` → `formatDate` (absolute
+date, deliberate — kept).
+
+### Design context (impeccable)
+- Ran `/impeccable init`. Wrote **`PRODUCT.md`** (register: product; users/purpose/personality/
+  anti-references/principles/a11y) and **`DESIGN.md`** (the existing dark + red-signal visual
+  system, tokens, components, motion). These anchor any future design work.
+
+### What was built / changed
+- **Subscriber goal progress** (`StatsRow`) — the Subscribers card now shows a thin red progress
+  bar toward the 1,000-sub monetization goal (`role="progressbar"`, min 1.5% visible width so a
+  tiny count still reads). Sub-label now "`6 of 1,000 needed`". Directly serves the owner's #1 question.
+- **Honest stale-data banner** (`page.tsx`) — previously, if a *background* refresh failed while
+  data was already on screen, `error` was set but **never shown** (the full-screen error only
+  triggers when there's no data). Added a `role="alert"` inline banner ("Couldn't refresh — showing
+  the last data we have") with a Retry button for that case.
+- **Full-screen hard-error state** redesigned — icon + heading + reassurance copy + Try Again
+  (shows "Trying…" while in flight). Animates in.
+- **Calm entrance motion** — added an `enter` keyframe (fade + 6px rise, ~220ms ease-out) in
+  `globals.css`; applied once to the data region when it swaps from skeletons → data (keyed on
+  `loading`). No stagger, no page-load choreography (product register). Reduced-motion already
+  collapses it globally.
+- **Screen-reader status** — added an `sr-only` `role="status" aria-live="polite"` region
+  announcing "Refreshing…" / "Dashboard updated at <time>".
+- **Workflow error legibility on mobile** — error message was `truncate` + `title` (hover only),
+  unreadable on the iPhone (primary device). Changed to `line-clamp-3` so the message is actually
+  visible on touch.
+- **Contrast pass (WCAG AA)** — bumped informational `text-gray-500` (≈3.6:1 at `text-xs`, fails
+  AA) → `text-gray-400` (≈5.9:1, passes) across header "Last updated", workflow timestamps, stat
+  sub-label, uploads count / sort label / 24h-48h labels / empty states, and the login subtitle.
+  Status-color labels left as the semantic system intends.
+- **Better empty-state copy** — "No uploads to show." → context-aware "No uploads logged yet." /
+  "No Path N uploads yet." (mobile cards + desktop table).
+- **Visibility-aware polling** (`page.tsx`) — the 60s poll now skips while the tab/PWA is hidden
+  (saves YouTube API quota + n8n calls) and refreshes immediately on `visibilitychange` → visible,
+  so a reopened PWA shows fresh numbers. `inFlight` guard prevents double-fetch.
+- **Removed the stale scaffold `app/favicon.ico`** — the branded "90" `app/icon.tsx` is now the
+  single icon. `/favicon.ico` 404s (harmless; browsers use the `<link rel="icon">` → `/icon`).
+
+### Verified (dev server, live APIs)
+- `npm run lint` clean; `npm run build` passes (TS strict). Fixed one TS error (typed the
+  `StatsRow` loading-fallback objects as `StatCard` so optional `progress` is in the union).
+- Routes: `/login` 200; unauthed `/` → 307 `/login`; unauthed `/api/*` → 401; `/icon` →
+  200 image/png; `/favicon.ico` → 404 (expected). Authed `/` 200; live `channel-stats`
+  (6 subs / 3,601 views / 17 videos / 212 avg) and `workflow-status` (all success) return correctly.
+
+### ⏳ Remaining: the actual Vercel deploy (needs the owner's Vercel account)
+This is the one step that can't be done from here — it requires the user's Vercel auth and putting
+**secrets** into Vercel. Steps (also in `README.md` → *Deploying to Vercel*):
+1. `git push -u origin phase-3-polish-deploy`, open PR, merge to `main`.
+2. Vercel → New Project → Import `akpersad/the90th-dashboard`.
+3. Set **all** env vars (CLAUDE.md table) **before first deploy** — incl. `DASHBOARD_USER`,
+   `DASHBOARD_PASSWORD`, `SESSION_SECRET`, optional `GOOGLE_SHEET_TAB`. Missing auth/secret vars
+   lock you out or break cookie signing.
+4. Deploy, confirm the `proxy` gate runs, test PWA install on the iPhone (Share → Add to Home Screen).
 
 ---
 
@@ -119,10 +171,11 @@ See CLAUDE.md env table.
   npx skills add emilkowalski/skill
   npx impeccable@latest && npx impeccable install
   ```
-- **Push + PR:** Phase 1 merged to `main` (PR #1). Phase 2 lives on `phase-2-auth-pwa-mobile`
-  (committed locally). Remote `origin` = `akpersad/the90th-dashboard`. Push with
-  `git push -u origin phase-2-auth-pwa-mobile`, then open the PR.
-  **Before deploy:** set `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, `SESSION_SECRET` in Vercel.
+- **Push + PR:** Phase 1 (PR #1) and Phase 2 (PR #2) are merged to `main`. Phase 3 lives on
+  `phase-3-polish-deploy`. Remote `origin` = `akpersad/the90th-dashboard`. Push with
+  `git push -u origin phase-3-polish-deploy`, then open the PR.
+  **Before deploy:** set all env vars (incl. `DASHBOARD_USER`, `DASHBOARD_PASSWORD`,
+  `SESSION_SECRET`) in Vercel — see README → *Deploying to Vercel*.
 
 ## Confirmed product decisions (from kickoff Q&A)
 - **Auth:** cookie login page (not HTTP Basic).

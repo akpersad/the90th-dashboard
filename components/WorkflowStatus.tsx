@@ -1,5 +1,5 @@
 import { WorkflowHealth, WorkflowExecutionStatus } from "@/types";
-import { formatRelativeTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 interface WorkflowStatusProps {
   workflows: WorkflowHealth[];
@@ -70,14 +70,14 @@ export default function WorkflowStatus({ workflows, loading }: WorkflowStatusPro
               <p className={`mt-2 text-xs ${styles.label}`}>{styles.labelText}</p>
 
               {wf.lastRunAt && (
-                <p className="mt-1 text-xs text-gray-500">
-                  {formatRelativeTime(wf.lastRunAt)}
+                <p className="mt-1 text-xs text-gray-400">
+                  {formatDate(wf.lastRunAt)}
                 </p>
               )}
 
               {wf.status === "error" && wf.errorMessage && (
                 <p
-                  className="mt-1 truncate text-xs italic text-red-400"
+                  className="mt-1 line-clamp-3 text-xs italic text-red-400"
                   title={wf.errorMessage}
                 >
                   {wf.errorMessage}

@@ -43,7 +43,7 @@ export default function LoginPage() {
           <h1 className="text-3xl font-bold tracking-wide text-white">
             THE <span className="text-red-500">90TH</span>
           </h1>
-          <p className="mt-1 text-sm text-gray-500">@Watch90th · Dashboard</p>
+          <p className="mt-1 text-sm text-gray-400">@Watch90th · Dashboard</p>
         </div>
 
         <form
