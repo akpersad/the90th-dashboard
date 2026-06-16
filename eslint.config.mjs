@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored, git-ignored design-skill content — third-party scripts we don't own.
+    ".agents/**",
+    ".codex/**",
+    ".claude/**",
   ]),
 ]);
 

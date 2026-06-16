@@ -46,6 +46,8 @@ Live in `.env.local` (already populated) and must be set in Vercel before deploy
 | `GOOGLE_SHEET_TAB` | **Optional**, defaults to `Sheet1`. The actual upload log lives on `Sheet1` (the spec's `The 90th - Upload Log` tab does not exist). Set this if the tab is ever renamed. |
 | `YOUTUBE_API_KEY` / `YOUTUBE_CHANNEL_ID` | Channel id starts with `UC`. |
 | `N8N_BASE_URL` / `N8N_API_KEY` | n8n REST API, auth header `X-N8N-API-KEY`. |
+| `DASHBOARD_USER` / `DASHBOARD_PASSWORD` | Phase 2 access gate. The single login the `/login` page checks against (constant-time compare). |
+| `SESSION_SECRET` | Phase 2. HMAC key that signs the `the90th_session` cookie. Use a long random string (e.g. `openssl rand -hex 32`). |
 
 🔒 **`the90th-automation-*.json` is a live private key and is git-ignored. Never commit it.**
 

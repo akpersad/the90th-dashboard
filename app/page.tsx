@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChannelStats, UploadRow, WorkflowHealth } from "@/types";
 import { formatClock } from "@/lib/format";
 import RefreshButton from "@/components/RefreshButton";
@@ -17,6 +18,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [channelStats, setChannelStats] = useState<ChannelStats | null>(null);
   const [uploads, setUploads] = useState<UploadRow[]>([]);
   const [workflowHealth, setWorkflowHealth] = useState<WorkflowHealth[]>([]);
@@ -75,6 +77,17 @@ export default function DashboardPage() {
     return () => clearInterval(id);
   }, [loadData, refresh]);
 
+  const handleLogout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Even if the request fails, the cookie is httpOnly and will expire;
+      // sending the user to /login is the right move regardless.
+    }
+    router.replace("/login");
+    router.refresh();
+  }, [router]);
+
   const handleSort = useCallback((field: keyof UploadRow) => {
     setSortField((prevField) => {
       if (prevField === field) {
@@ -108,6 +121,7 @@ export default function DashboardPage() {
         lastRefreshed={lastRefreshed}
         busy={loading || refreshing}
         onRefresh={refresh}
+        onLogout={handleLogout}
       />
       <WorkflowStatus workflows={workflowHealth} loading={loading} />
       <StatsRow stats={channelStats} loading={loading} />
@@ -127,20 +141,31 @@ function Header({
   lastRefreshed,
   busy,
   onRefresh,
+  onLogout,
 }: {
   lastRefreshed: Date | null;
   busy: boolean;
   onRefresh: () => void;
+  onLogout: () => void;
 }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-baseline gap-2">
-        <h1 className="text-2xl font-bold tracking-wide text-white">THE 90TH</h1>
+        <h1 className="text-2xl font-bold tracking-wide text-white">
+          THE <span className="text-red-500">90TH</span>
+        </h1>
         <span className="text-gray-600">·</span>
         <span className="text-gray-400">@Watch90th</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <RefreshButton onRefresh={onRefresh} loading={busy} />
+        <button
+          type="button"
+          onClick={onLogout}
+          className="rounded-lg border border-gray-700 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:border-gray-500 hover:text-white"
+        >
+          Sign out
+        </button>
         {lastRefreshed && (
           <span className="text-sm text-gray-500">
             Last updated: {formatClock(lastRefreshed)}
