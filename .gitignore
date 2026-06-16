@@ -43,3 +43,10 @@ next-env.d.ts
 # service account key (private — never commit)
 the90th-automation-*.json
 *.serviceaccount.json
+
+# agent skills — large vendored third-party content; reproducible via skills-lock.json.
+# Reinstall with the commands in HANDOFF.md. skills-lock.json IS tracked.
+/.agents/
+/.codex/
+/.claude/skills/
+/.claude/settings.local.json
