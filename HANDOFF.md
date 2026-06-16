@@ -26,6 +26,11 @@ Phases ship one branch at a time → PR → context reset → next phase.
 - `.env.local` `GOOGLE_SERVICE_ACCOUNT_JSON` populated (single-line) from the key file.
 - `the90th-automation-*.json` added to `.gitignore` (live private key — never commit).
 - `googleapis` installed. Removed create-next-app scaffold svgs from `public/`.
+- **Design skills installed** (commit `a0a6915`): `ui-ux-pro-max` + `ckm:*` suite,
+  `emil-design-eng`, `impeccable`. impeccable also registered a **`PostToolUse` hook**
+  (`.claude/settings.local.json`) that runs its design detector after Edit/Write on UI files.
+  Skill content is git-ignored; `skills-lock.json` is tracked for reproducibility.
+  Newly-installed skills register on the **next session start** — they'll be live in the Phase 2 session.
 
 ### Verified against LIVE APIs (dev server)
 - `channel-stats` → 6 subs / 3,601 views / 16 videos / 225 avg. ✅
@@ -69,8 +74,9 @@ Phases ship one branch at a time → PR → context reset → next phase.
    - `UploadsTable`: switch to a **stacked card list under `sm`**, table at `sm+`. Keep sort/filter usable on touch (larger tap targets, pill row scroll/wrap).
    - Re-check header, stats grid (2-col on mobile is fine), workflow cards on a narrow viewport.
    - Test at 390×844 (iPhone 13 Pro logical px).
-- Use the design skills here (`impeccable`, `ui-ux-pro-max`, `emil-design-eng`) **if the user
-  installed them** — see note below.
+- Use the design skills here — they're installed. Good first move: `/impeccable init` to set up
+  `PRODUCT.md`/`DESIGN.md` design context, then `ui-ux-pro-max` for palette/type and
+  `emil-design-eng` for motion/polish.
 
 ## ⏳ Phase 3 — Polish, a11y & deploy  (NOT STARTED)
 - `impeccable audit`/`critique` + `emil` motion pass; refine micro-interactions, empty/error states.
@@ -81,15 +87,16 @@ Phases ship one branch at a time → PR → context reset → next phase.
 
 ---
 
-## ⚠️ Action required from the USER (blocked items)
-- **Install the design skills** (the harness blocks agent-initiated installs of third-party skills).
-  Run at repo root (e.g. with the `!` prefix in the prompt):
+## Pending / open items
+- **Design skills:** ✅ installed (see "Setup done"). To reinstall on a fresh clone:
   ```
   npx skills add nextlevelbuilder/ui-ux-pro-max-skill
   npx skills add emilkowalski/skill
-  npx impeccable@latest
+  npx impeccable@latest && npx impeccable install
   ```
-  These matter most in Phase 2/3. If not installed, proceed with manual design judgment.
+- **Push + PR:** branch `phase-1-data-layer` is committed locally (2 commits) but **not yet pushed**.
+  Remote `origin` = `akpersad/the90th-dashboard`. Push with `git push -u origin phase-1-data-layer`,
+  then open the PR.
 
 ## Confirmed product decisions (from kickoff Q&A)
 - **Auth:** cookie login page (not HTTP Basic).

@@ -74,6 +74,13 @@ npm run build   # production build — must pass before a PR
 ```
 Quick API smoke test (dev server running): `curl localhost:3000/api/{channel-stats,uploads,workflow-status}`.
 
+## Design tooling
+Installed skills (lean set): `ui-ux-pro-max` (+ `ckm:*` suite), `emil-design-eng`, `impeccable`.
+Use them for the Phase 2/3 UI work — `/impeccable init` first to establish design context.
+`impeccable` registered a **`PostToolUse` hook** (`.claude/settings.local.json`) that runs its
+design detector after Edit/Write on UI files and surfaces findings as system reminders.
+Skill content is git-ignored; `skills-lock.json` is tracked. Reinstall commands in `HANDOFF.md`.
+
 ## Workflow
 Three phases, each on its own branch → PR → context reset. **`HANDOFF.md` is the cross-phase
 memory — read it first, and update it at the end of every phase.**
