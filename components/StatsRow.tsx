@@ -6,10 +6,15 @@ interface StatsRowProps {
   loading: boolean;
 }
 
+/** Monetization threshold — the owner's headline goal. */
+const SUBSCRIBER_GOAL = 1000;
+
 interface StatCard {
   label: string;
   value: string;
   subLabel: string;
+  /** 0–1 fraction toward a goal; renders a progress bar when present. */
+  progress?: number;
 }
 
 function buildCards(stats: ChannelStats): StatCard[] {
@@ -17,7 +22,8 @@ function buildCards(stats: ChannelStats): StatCard[] {
     {
       label: "Subscribers",
       value: formatNumber(stats.subscriberCount),
-      subLabel: "of 1,000 needed",
+      subLabel: `${formatNumber(stats.subscriberCount)} of ${formatNumber(SUBSCRIBER_GOAL)} needed`,
+      progress: Math.min(1, stats.subscriberCount / SUBSCRIBER_GOAL),
     },
     {
       label: "Total Views",
@@ -45,7 +51,7 @@ export default function StatsRow({ stats, loading }: StatsRowProps) {
   return (
     <section aria-label="Channel statistics" aria-busy={loading}>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {(cards ?? LABELS.map((label) => ({ label, value: "", subLabel: "" }))).map(
+        {(cards ?? LABELS.map((label): StatCard => ({ label, value: "", subLabel: "" }))).map(
           (card) => (
             <div
               key={card.label}
@@ -59,7 +65,22 @@ export default function StatsRow({ stats, loading }: StatsRowProps) {
                   <p className="text-3xl font-bold tabular-nums text-white">
                     {card.value}
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">{card.subLabel}</p>
+                  {card.progress !== undefined && (
+                    <div
+                      className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={SUBSCRIBER_GOAL}
+                      aria-valuenow={Math.round(card.progress * SUBSCRIBER_GOAL)}
+                      aria-label={`Progress toward ${formatNumber(SUBSCRIBER_GOAL)} subscribers`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-red-500 transition-[width] duration-500"
+                        style={{ width: `${Math.max(card.progress * 100, 1.5)}%` }}
+                      />
+                    </div>
+                  )}
+                  <p className="mt-1 text-xs text-gray-400">{card.subLabel}</p>
                 </>
               ) : (
                 <>

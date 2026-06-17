@@ -73,8 +73,23 @@ export default function DashboardPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadData();
-    const id = setInterval(refresh, REFRESH_INTERVAL_MS);
-    return () => clearInterval(id);
+
+    // Don't poll the YouTube/Sheets/n8n APIs while the tab/PWA is backgrounded —
+    // it wastes quota and the data isn't being looked at. Instead, refresh once
+    // the moment it becomes visible again so a reopened PWA shows fresh numbers.
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, REFRESH_INTERVAL_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [loadData, refresh]);
 
   const handleLogout = useCallback(async () => {
@@ -102,14 +117,26 @@ export default function DashboardPage() {
   // Full-screen error state (only when we have nothing to show yet).
   if (error && !channelStats) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-gray-300">{error}</p>
+      <div className="flex min-h-[60vh] animate-enter flex-col items-center justify-center gap-4 px-6 text-center">
+        <div
+          aria-hidden="true"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-red-700 bg-red-950/40 text-2xl text-red-400"
+        >
+          !
+        </div>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold text-white">{error}</h2>
+          <p className="text-sm text-gray-400">
+            Check your connection — the dashboard will keep trying.
+          </p>
+        </div>
         <button
           type="button"
           onClick={refresh}
-          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600"
+          disabled={refreshing}
+          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
         >
-          Try Again
+          {refreshing ? "Trying…" : "Try Again"}
         </button>
       </div>
     );
@@ -123,16 +150,51 @@ export default function DashboardPage() {
         onRefresh={refresh}
         onLogout={handleLogout}
       />
-      <WorkflowStatus workflows={workflowHealth} loading={loading} />
-      <StatsRow stats={channelStats} loading={loading} />
-      <UploadsTable
-        uploads={uploads}
-        pathFilter={pathFilter}
-        onPathFilterChange={setPathFilter}
-        sortField={sortField}
-        sortDir={sortDir}
-        onSort={handleSort}
-      />
+
+      {/* Stale-data banner: the last refresh failed but we still have data to show. */}
+      {error && channelStats && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-700 bg-red-950/40 px-4 py-3 text-sm"
+        >
+          <span className="text-red-300">
+            Couldn’t refresh — showing the last data we have.
+          </span>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing}
+            className="rounded-lg border border-red-700 px-3 py-1 font-medium text-red-200 transition-colors hover:border-red-500 hover:text-white disabled:opacity-60"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Polite status announcement for screen readers — not shown visually. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {refreshing
+          ? "Refreshing dashboard data"
+          : lastRefreshed
+            ? `Dashboard updated at ${formatClock(lastRefreshed)}`
+            : ""}
+      </p>
+
+      <div
+        key={loading ? "loading" : "loaded"}
+        className="flex animate-enter flex-col gap-6"
+      >
+        <WorkflowStatus workflows={workflowHealth} loading={loading} />
+        <StatsRow stats={channelStats} loading={loading} />
+        <UploadsTable
+          uploads={uploads}
+          pathFilter={pathFilter}
+          onPathFilterChange={setPathFilter}
+          sortField={sortField}
+          sortDir={sortDir}
+          onSort={handleSort}
+        />
+      </div>
     </div>
   );
 }
@@ -167,7 +229,7 @@ function Header({
           Sign out
         </button>
         {lastRefreshed && (
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-gray-400">
             Last updated: {formatClock(lastRefreshed)}
           </span>
         )}

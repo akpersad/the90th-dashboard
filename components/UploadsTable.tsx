@@ -92,14 +92,14 @@ export default function UploadsTable({
             Path 2
           </FilterPill>
         </div>
-        <span className="shrink-0 text-sm text-gray-500">
+        <span className="shrink-0 text-sm text-gray-400">
           {rows.length} video{rows.length === 1 ? "" : "s"}
         </span>
       </div>
 
       {/* Mobile sort control — table headers handle sorting at sm+. */}
       <div className="mb-3 flex items-center gap-2 sm:hidden">
-        <label htmlFor="upload-sort" className="text-xs uppercase tracking-widest text-gray-500">
+        <label htmlFor="upload-sort" className="text-xs uppercase tracking-widest text-gray-400">
           Sort
         </label>
         <select
@@ -127,8 +127,10 @@ export default function UploadsTable({
       {/* Card list — mobile only. */}
       <ul className="flex flex-col gap-3 sm:hidden">
         {rows.length === 0 ? (
-          <li className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-10 text-center text-sm text-gray-500">
-            No uploads to show.
+          <li className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-10 text-center text-sm text-gray-400">
+            {pathFilter === "all"
+              ? "No uploads logged yet."
+              : `No Path ${pathFilter} uploads yet.`}
           </li>
         ) : (
           rows.map((row) => (
@@ -166,13 +168,13 @@ export default function UploadsTable({
 
               <div className="mt-3 flex gap-6 text-xs">
                 <div>
-                  <span className="block uppercase tracking-widest text-gray-500">24h</span>
+                  <span className="block uppercase tracking-widest text-gray-400">24h</span>
                   <span className="tabular-nums text-white">
                     {row.views24h === null ? "—" : formatNumber(row.views24h)}
                   </span>
                 </div>
                 <div>
-                  <span className="block uppercase tracking-widest text-gray-500">48h</span>
+                  <span className="block uppercase tracking-widest text-gray-400">48h</span>
                   <span className="tabular-nums text-white">
                     {row.views48h === null ? "—" : formatNumber(row.views48h)}
                   </span>
@@ -210,8 +212,10 @@ export default function UploadsTable({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-500">
-                  No uploads to show.
+                <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-400">
+                  {pathFilter === "all"
+                    ? "No uploads logged yet."
+                    : `No Path ${pathFilter} uploads yet.`}
                 </td>
               </tr>
             ) : (
