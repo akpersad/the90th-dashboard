@@ -43,8 +43,9 @@ function pathOrder(name: string, prefix: string): number {
  *     prefix (default "Path "), plus the configured extras. New paths appear on
  *     their own; junk/test workflows like "My workflow" are ignored.
  *
- * Active/inactive state is intentionally NOT used as a filter — an inactive
- * path (e.g. a paused "Path 2") should still be visible on the health board.
+ * Only published (active) workflows reach this function — the caller filters the
+ * candidate set to active workflows first, so a paused/unpublished path is hidden
+ * from the health board until it's published again.
  */
 function resolveWatchedNames(allNames: string[]): string[] {
   const explicit = parseList(process.env.N8N_WATCHED_WORKFLOWS);
@@ -78,12 +79,19 @@ function mapStatus(raw: unknown): WorkflowExecutionStatus {
     : "unknown";
 }
 
+interface WorkflowMeta {
+  name: string;
+  id: string;
+  active: boolean;
+}
+
 /**
- * Fetch the name -> id mapping for all workflows. The executions endpoint only
- * returns `workflowId` (not a name) when `includeData=false`, so we need this to
- * match executions back to the workflows we care about.
+ * Fetch the (name, id, active) metadata for all workflows. The executions
+ * endpoint only returns `workflowId` (not a name) when `includeData=false`, so we
+ * need the name->id mapping to match executions back to the workflows we care
+ * about; `active` lets the caller hide unpublished workflows.
  */
-async function getWorkflowNameToId(base: string): Promise<Map<string, string>> {
+async function getWorkflows(base: string): Promise<WorkflowMeta[]> {
   const res = await fetch(`${base}/api/v1/workflows`, {
     headers: n8nHeaders(),
     next: { revalidate: 0 },
@@ -93,13 +101,13 @@ async function getWorkflowNameToId(base: string): Promise<Map<string, string>> {
   const data = await res.json();
   const workflows: Json[] = data.data ?? [];
 
-  const nameToId = new Map<string, string>();
+  const result: WorkflowMeta[] = [];
   for (const wf of workflows) {
     const name = wf.name as string | undefined;
     const id = wf.id as string | undefined;
-    if (name && id) nameToId.set(name, id);
+    if (name && id) result.push({ name, id, active: wf.active === true });
   }
-  return nameToId;
+  return result;
 }
 
 /**
@@ -135,8 +143,14 @@ async function getErrorMessage(base: string, executionId: string): Promise<strin
 export async function getWorkflowHealth(): Promise<WorkflowHealth[]> {
   const base = process.env.N8N_BASE_URL!;
 
-  const nameToId = await getWorkflowNameToId(base);
-  const watched = resolveWatchedNames([...nameToId.keys()]);
+  const workflows = await getWorkflows(base);
+  const nameToId = new Map(workflows.map((wf) => [wf.name, wf.id]));
+  // Only published (active) workflows are shown — resolve the watched set against
+  // every workflow, then drop any that aren't currently active.
+  const activeNames = new Set(workflows.filter((wf) => wf.active).map((wf) => wf.name));
+  const watched = resolveWatchedNames([...nameToId.keys()]).filter((name) =>
+    activeNames.has(name),
+  );
 
   // Pull a generous window so a high-frequency workflow (e.g. View Count Tracker)
   // can't push a quieter path's latest execution out of range as more paths are

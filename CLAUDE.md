@@ -65,8 +65,10 @@ Live in `.env.local` (already populated) and must be set in Vercel before deploy
   for *errored* ones fetches `/api/v1/executions/{id}?includeData=true` to read the real message at
   `data.resultData.error.message`. The watched set is **resolved dynamically** (`resolveWatchedNames`):
   by default any workflow named `Path N - …` plus the `View Count Tracker` extra — so new paths
-  appear with no code change. Inactive workflows are still watched (a paused path shows); junk like
-  the inactive `My workflow` is excluded by the prefix. Configurable via the `N8N_*` env vars above.
+  appear with no code change. **Only published (active) workflows are shown** — the resolved watched
+  set is filtered to `active === true`, so a paused/unpublished path drops off until republished;
+  junk like the inactive `My workflow` is excluded by both the prefix and the active filter.
+  Configurable via the `N8N_*` env vars above.
 
 ## Conventions
 - TypeScript strict. Shared types in `types/index.ts`; all imports use the `@/*` alias.
