@@ -162,6 +162,46 @@ This is the one step that can't be done from here — it requires the user's Ver
    lock you out or break cookie signing.
 4. Deploy, confirm the `proxy` gate runs, test PWA install on the iPhone (Share → Add to Home Screen).
 
+## ✅ Phase 4 — Recap/preview + dynamic workflows  (COMPLETE)
+
+**Branch:** `feature/recap-preview-and-dynamic-workflows` (off `main`).
+
+### What was built
+- **Recap vs preview (`VideoKind`).** New `kind: "recap" | "preview" | "unknown"` on `UploadRow`
+  (`types/index.ts`), inferred in `lib/sheets.ts` (`inferKind`) from the Upload Key — keys look like
+  `fixture-1539002-recap` / `fixture-1489383-preview`; empty/old keys → `unknown`. Surfaced in
+  `UploadsTable` as a subtle outlined chip (recap = amber, preview = sky) next to the path pill on
+  mobile cards and as a new **Type** column on desktop. Added an **All Types / Recap / Preview**
+  filter row; filtering is path AND kind. Empty-state copy reflects both filters.
+- **Dynamic n8n workflow watching.** `lib/n8n.ts` no longer hardcodes the 3 workflow names. It now
+  reads every workflow from n8n and resolves the watched set (`resolveWatchedNames`):
+  - Default: auto-discover any workflow whose name starts with `"Path "` (→ Path 1, 2, 3 … appear
+    with **zero code change**), sorted by path number, plus configured extras (`View Count Tracker`).
+  - `active`/inactive is deliberately NOT a filter (a paused Path 2 still shows; junk like the
+    inactive "My workflow" is excluded because it doesn't match the prefix and isn't an extra).
+  - Env overrides (all optional): `N8N_WORKFLOW_PREFIX`, `N8N_EXTRA_WORKFLOWS` (comma list),
+    `N8N_WATCHED_WORKFLOWS` (comma list = full manual allow-list, disables auto-discovery).
+  - Bumped the executions fetch `limit` 100 → 250 so a high-frequency workflow can't push a quieter
+    path's latest run out of the window.
+- **UI scales to N.** `WorkflowStatus` grid is now `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`
+  (cards wrap, any count lays out cleanly); skeleton count is a `SKELETON_COUNT` const. `UploadsTable`
+  path filter pills + pill colours are generated from the data (`PATH_PALETTE` cycles; Path 1 = blue,
+  2 = purple per spec, then emerald/amber/cyan/pink), so new paths get a distinct, stable colour.
+
+### Answer to the owner's question
+New n8n paths are picked up **automatically** — just name them `Path 3 - …`, `Path 4 - …` in n8n.
+No code or env change needed. (Use the env overrides only if you want manual control or a different
+naming convention.)
+
+### Verified (dev server, live APIs)
+- `workflow-status` → auto-discovered Path 1 / Path 2 / View Count Tracker, excluded inactive
+  "My workflow". ✅
+- `uploads` → kind parsed correctly (live: 6 recap / 2 preview / 11 unknown across 19 rows). ✅
+- `npm run lint` clean; `npm run build` passes (TS strict).
+
+### Env added (optional — all have safe defaults; document in Vercel if used)
+`N8N_WORKFLOW_PREFIX`, `N8N_EXTRA_WORKFLOWS`, `N8N_WATCHED_WORKFLOWS`. See CLAUDE.md env table.
+
 ---
 
 ## Pending / open items

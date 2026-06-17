@@ -1,5 +1,17 @@
 import { google } from "googleapis";
-import { UploadRow } from "@/types";
+import { UploadRow, VideoKind } from "@/types";
+
+/**
+ * Infer whether a video is a recap or a preview from its Upload Key.
+ * Keys look like "fixture-1539002-recap" / "fixture-1489383-preview"; older rows
+ * have no key, so default to "unknown". Match is case-insensitive.
+ */
+function inferKind(uploadKey: string): VideoKind {
+  const key = uploadKey.toLowerCase();
+  if (key.includes("recap")) return "recap";
+  if (key.includes("preview")) return "preview";
+  return "unknown";
+}
 
 /**
  * Fetch the full upload log from the Google Sheet.
@@ -38,6 +50,7 @@ export async function getUploadRows(): Promise<UploadRow[]> {
       venue: row[6] ?? "",
       duration: parseFloat(row[7] ?? "0"),
       uploadKey: row[8] ?? "",
+      kind: inferKind(row[8] ?? ""),
       views24h: row[9] !== undefined && row[9] !== "" ? parseInt(row[9], 10) : null,
       views48h: row[10] !== undefined && row[10] !== "" ? parseInt(row[10], 10) : null,
     }));

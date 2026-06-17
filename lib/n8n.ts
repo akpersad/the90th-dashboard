@@ -1,12 +1,72 @@
 import { WorkflowHealth, WorkflowExecutionStatus } from "@/types";
 
-const WATCHED_WORKFLOWS = [
-  "Path 1 - Match Preview",
-  "Path 2 - FIFA Commentary",
-  "View Count Tracker",
-];
-
 type Json = Record<string, unknown>;
+
+/**
+ * Default name prefix for the automation "paths". Any n8n workflow whose name
+ * starts with this (e.g. "Path 1 - Match Preview", "Path 2 - FIFA Commentary")
+ * is watched automatically — so adding "Path 3 - …" in n8n needs NO code change.
+ * Override with N8N_WORKFLOW_PREFIX.
+ */
+const DEFAULT_PATH_PREFIX = "Path ";
+
+/**
+ * Non-path workflows we still want on the dashboard, watched by exact name.
+ * Override with N8N_EXTRA_WORKFLOWS (comma-separated).
+ */
+const DEFAULT_EXTRA_WORKFLOWS = ["View Count Tracker"];
+
+function parseList(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Extract the trailing number from a "Path N - …" name for ordering, so paths
+ * render 1, 2, 3 … regardless of the order n8n returns them. Non-matching names
+ * sort to the end.
+ */
+function pathOrder(name: string, prefix: string): number {
+  const match = name.slice(prefix.length).match(/^\s*(\d+)/);
+  return match ? parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Decide which workflow names to watch, given every workflow that exists in n8n.
+ *
+ * Resolution order:
+ *  1. N8N_WATCHED_WORKFLOWS — if set, an explicit comma-separated allow-list
+ *     (full manual control; nothing is auto-discovered).
+ *  2. Otherwise: auto-discover every workflow whose name starts with the path
+ *     prefix (default "Path "), plus the configured extras. New paths appear on
+ *     their own; junk/test workflows like "My workflow" are ignored.
+ *
+ * Active/inactive state is intentionally NOT used as a filter — an inactive
+ * path (e.g. a paused "Path 2") should still be visible on the health board.
+ */
+function resolveWatchedNames(allNames: string[]): string[] {
+  const explicit = parseList(process.env.N8N_WATCHED_WORKFLOWS);
+  if (explicit.length > 0) return explicit;
+
+  const prefix = process.env.N8N_WORKFLOW_PREFIX ?? DEFAULT_PATH_PREFIX;
+  const extras = process.env.N8N_EXTRA_WORKFLOWS
+    ? parseList(process.env.N8N_EXTRA_WORKFLOWS)
+    : DEFAULT_EXTRA_WORKFLOWS;
+
+  const paths = allNames
+    .filter((name) => name.startsWith(prefix))
+    .sort((a, b) => pathOrder(a, prefix) - pathOrder(b, prefix));
+
+  // Keep extras in their configured order, only if they actually exist in n8n,
+  // and never duplicate one already matched by the prefix.
+  const extrasPresent = extras.filter(
+    (name) => allNames.includes(name) && !name.startsWith(prefix),
+  );
+
+  return [...paths, ...extrasPresent];
+}
 
 function n8nHeaders(): HeadersInit {
   return { "X-N8N-API-KEY": process.env.N8N_API_KEY! };
@@ -66,7 +126,9 @@ async function getErrorMessage(base: string, executionId: string): Promise<strin
 }
 
 /**
- * Fetch the latest execution health for the three watched n8n workflows.
+ * Fetch the latest execution health for every watched n8n workflow. The watched
+ * set is resolved dynamically from the workflows that exist in n8n (see
+ * resolveWatchedNames), so newly added paths surface without a code change.
  * Pulls the 100 most recent executions, keeps the newest per workflow id, then
  * resolves names and (for failures) error messages.
  */
@@ -74,9 +136,13 @@ export async function getWorkflowHealth(): Promise<WorkflowHealth[]> {
   const base = process.env.N8N_BASE_URL!;
 
   const nameToId = await getWorkflowNameToId(base);
+  const watched = resolveWatchedNames([...nameToId.keys()]);
 
+  // Pull a generous window so a high-frequency workflow (e.g. View Count Tracker)
+  // can't push a quieter path's latest execution out of range as more paths are
+  // added. 250 is n8n's per-page max.
   const url = new URL(`${base}/api/v1/executions`);
-  url.searchParams.set("limit", "100");
+  url.searchParams.set("limit", "250");
   url.searchParams.set("includeData", "false");
 
   const res = await fetch(url.toString(), {
@@ -104,7 +170,7 @@ export async function getWorkflowHealth(): Promise<WorkflowHealth[]> {
   }
 
   return Promise.all(
-    WATCHED_WORKFLOWS.map(async (name): Promise<WorkflowHealth> => {
+    watched.map(async (name): Promise<WorkflowHealth> => {
       const wfId = nameToId.get(name);
       const exec = wfId ? latestByWfId.get(wfId) : undefined;
 

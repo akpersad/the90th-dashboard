@@ -1,13 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
-import { UploadRow } from "@/types";
+import { UploadRow, VideoKind } from "@/types";
 import { formatDate, formatDuration, formatNumber } from "@/lib/format";
+
+export type PathFilter = "all" | number;
+export type KindFilter = "all" | VideoKind;
 
 interface UploadsTableProps {
   uploads: UploadRow[];
-  pathFilter: "all" | 1 | 2;
-  onPathFilterChange: (filter: "all" | 1 | 2) => void;
+  pathFilter: PathFilter;
+  onPathFilterChange: (filter: PathFilter) => void;
+  kindFilter: KindFilter;
+  onKindFilterChange: (filter: KindFilter) => void;
   sortField: keyof UploadRow;
   sortDir: "asc" | "desc";
   onSort: (field: keyof UploadRow) => void;
@@ -46,28 +51,71 @@ function compareRows(a: UploadRow, b: UploadRow, field: keyof UploadRow): number
   return String(av).localeCompare(String(bv));
 }
 
-const PATH_PILL: Record<number, string> = {
-  1: "bg-blue-900 text-blue-300",
-  2: "bg-purple-900 text-purple-300",
-};
+// Path 1 = blue, Path 2 = purple (per spec); further paths cycle through the rest
+// of the palette so any number of automation paths get a distinct, stable colour.
+const PATH_PALETTE: readonly string[] = [
+  "bg-blue-900 text-blue-300",
+  "bg-purple-900 text-purple-300",
+  "bg-emerald-900 text-emerald-300",
+  "bg-amber-900 text-amber-300",
+  "bg-cyan-900 text-cyan-300",
+  "bg-pink-900 text-pink-300",
+];
 
 function pathPillClass(path: number): string {
-  return PATH_PILL[path] ?? "bg-gray-800 text-gray-300";
+  if (!Number.isInteger(path) || path < 1) return "bg-gray-800 text-gray-300";
+  return PATH_PALETTE[(path - 1) % PATH_PALETTE.length];
 }
+
+// Recap vs preview is rendered as a subtle outlined chip so it reads as metadata
+// distinct from the (solid) path pill. "unknown" (no Upload Key) renders nothing.
+const KIND_META: Record<VideoKind, { label: string; chip: string } | null> = {
+  recap: { label: "Recap", chip: "border-amber-700/60 text-amber-300" },
+  preview: { label: "Preview", chip: "border-sky-700/60 text-sky-300" },
+  unknown: null,
+};
+
+function KindChip({ kind }: { kind: VideoKind }) {
+  const meta = KIND_META[kind];
+  if (!meta) return null;
+  return (
+    <span
+      className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none ${meta.chip}`}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+const KIND_FILTERS: { value: KindFilter; label: string }[] = [
+  { value: "all", label: "All Types" },
+  { value: "recap", label: "Recap" },
+  { value: "preview", label: "Preview" },
+];
 
 export default function UploadsTable({
   uploads,
   pathFilter,
   onPathFilterChange,
+  kindFilter,
+  onKindFilterChange,
   sortField,
   sortDir,
   onSort,
 }: UploadsTableProps) {
+  // The set of paths actually present in the data, ascending — so Path 3, 4, …
+  // get filter pills automatically as new automation paths start logging uploads.
+  const availablePaths = useMemo(
+    () => [...new Set(uploads.map((u) => u.path))].filter((p) => p >= 1).sort((a, b) => a - b),
+    [uploads],
+  );
+
   const rows = useMemo(() => {
-    const filtered =
-      pathFilter === "all"
-        ? uploads
-        : uploads.filter((u) => u.path === pathFilter);
+    const filtered = uploads.filter(
+      (u) =>
+        (pathFilter === "all" || u.path === pathFilter) &&
+        (kindFilter === "all" || u.kind === kindFilter),
+    );
 
     const sorted = [...filtered].sort((a, b) => {
       const cmp = compareRows(a, b, sortField);
@@ -75,26 +123,47 @@ export default function UploadsTable({
     });
 
     return sorted;
-  }, [uploads, pathFilter, sortField, sortDir]);
+  }, [uploads, pathFilter, kindFilter, sortField, sortDir]);
 
   return (
     <section aria-label="Upload log">
-      {/* Filter bar — pills wrap on narrow viewports, count stays on the right. */}
+      {/* Filter bar — path pills are generated from the data so any number of
+          paths is supported; the count stays on the right. */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by path">
           <FilterPill active={pathFilter === "all"} onClick={() => onPathFilterChange("all")}>
             All Paths
           </FilterPill>
-          <FilterPill active={pathFilter === 1} onClick={() => onPathFilterChange(1)}>
-            Path 1
-          </FilterPill>
-          <FilterPill active={pathFilter === 2} onClick={() => onPathFilterChange(2)}>
-            Path 2
-          </FilterPill>
+          {availablePaths.map((path) => (
+            <FilterPill
+              key={path}
+              active={pathFilter === path}
+              onClick={() => onPathFilterChange(path)}
+            >
+              Path {path}
+            </FilterPill>
+          ))}
         </div>
         <span className="shrink-0 text-sm text-gray-400">
           {rows.length} video{rows.length === 1 ? "" : "s"}
         </span>
+      </div>
+
+      {/* Recap / preview filter — separate row so it reads as a distinct axis. */}
+      <div
+        className="mb-3 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter by video type"
+      >
+        {KIND_FILTERS.map((f) => (
+          <FilterPill
+            key={f.value}
+            active={kindFilter === f.value}
+            onClick={() => onKindFilterChange(f.value)}
+          >
+            {f.label}
+          </FilterPill>
+        ))}
       </div>
 
       {/* Mobile sort control — table headers handle sorting at sm+. */}
@@ -128,9 +197,7 @@ export default function UploadsTable({
       <ul className="flex flex-col gap-3 sm:hidden">
         {rows.length === 0 ? (
           <li className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-10 text-center text-sm text-gray-400">
-            {pathFilter === "all"
-              ? "No uploads logged yet."
-              : `No Path ${pathFilter} uploads yet.`}
+            {emptyMessage(pathFilter, kindFilter)}
           </li>
         ) : (
           rows.map((row) => (
@@ -157,6 +224,7 @@ export default function UploadsTable({
                 >
                   Path {row.path}
                 </span>
+                <KindChip kind={row.kind} />
                 <span>{formatDate(row.uploadDate)}</span>
                 <span className="tabular-nums">{formatDuration(row.duration)}</span>
               </div>
@@ -195,6 +263,7 @@ export default function UploadsTable({
               </SortHeader>
               <th className="px-4 py-3 font-medium">Title</th>
               <th className="px-4 py-3 font-medium">Path</th>
+              <th className="px-4 py-3 font-medium">Type</th>
               <th className="px-4 py-3 font-medium">Teams</th>
               <th className="px-4 py-3 font-medium">Venue</th>
               <SortHeader field="duration" {...{ sortField, sortDir, onSort }}>
@@ -212,10 +281,8 @@ export default function UploadsTable({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-400">
-                  {pathFilter === "all"
-                    ? "No uploads logged yet."
-                    : `No Path ${pathFilter} uploads yet.`}
+                <td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-400">
+                  {emptyMessage(pathFilter, kindFilter)}
                 </td>
               </tr>
             ) : (
@@ -236,6 +303,13 @@ export default function UploadsTable({
                     >
                       Path {row.path}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {row.kind === "unknown" ? (
+                      <span className="text-gray-600">—</span>
+                    ) : (
+                      <KindChip kind={row.kind} />
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-300">
                     {row.homeTeam} vs {row.awayTeam}
@@ -273,6 +347,15 @@ export default function UploadsTable({
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** Empty-state copy that reflects whichever filters are narrowing the list. */
+function emptyMessage(pathFilter: PathFilter, kindFilter: KindFilter): string {
+  if (pathFilter === "all" && kindFilter === "all") return "No uploads logged yet.";
+  const parts: string[] = [];
+  if (kindFilter !== "all") parts.push(kindFilter); // "recap" / "preview"
+  if (pathFilter !== "all") parts.push(`Path ${pathFilter}`);
+  return `No ${parts.join(" ")} uploads yet.`;
 }
 
 function FilterPill({

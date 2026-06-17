@@ -7,7 +7,7 @@ import { formatClock } from "@/lib/format";
 import RefreshButton from "@/components/RefreshButton";
 import WorkflowStatus from "@/components/WorkflowStatus";
 import StatsRow from "@/components/StatsRow";
-import UploadsTable from "@/components/UploadsTable";
+import UploadsTable, { PathFilter, KindFilter } from "@/components/UploadsTable";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -25,7 +25,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true); // first load only — drives skeletons
   const [refreshing, setRefreshing] = useState(false); // any subsequent fetch — drives spinner
   const [error, setError] = useState<string | null>(null);
-  const [pathFilter, setPathFilter] = useState<"all" | 1 | 2>("all");
+  const [pathFilter, setPathFilter] = useState<PathFilter>("all");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [sortField, setSortField] = useState<keyof UploadRow>("uploadDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
@@ -190,6 +191,8 @@ export default function DashboardPage() {
           uploads={uploads}
           pathFilter={pathFilter}
           onPathFilterChange={setPathFilter}
+          kindFilter={kindFilter}
+          onKindFilterChange={setKindFilter}
           sortField={sortField}
           sortDir={sortDir}
           onSort={handleSort}
