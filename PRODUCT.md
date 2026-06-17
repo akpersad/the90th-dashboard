@@ -19,8 +19,8 @@ Surface three things at a glance, each fetched live server-side:
 1. **Channel stats** — subscribers (toward the 1,000 monetization threshold), total views,
    videos published, average views per Short.
 2. **Upload log** — the full history of automated uploads from a Google Sheet.
-3. **Workflow health** — the latest execution status of the three n8n automation workflows,
-   so a silent failure is caught quickly.
+3. **Workflow health** — the latest execution status of the published n8n automation workflows
+   (auto-discovered; unpublished/paused ones are hidden), so a silent failure is caught quickly.
 
 Success is the owner trusting the dashboard enough to *not* log into n8n / YouTube Studio
 to check — one glance answers the question.
