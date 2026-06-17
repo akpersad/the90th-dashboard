@@ -46,6 +46,9 @@ Live in `.env.local` (already populated) and must be set in Vercel before deploy
 | `GOOGLE_SHEET_TAB` | **Optional**, defaults to `Sheet1`. The actual upload log lives on `Sheet1` (the spec's `The 90th - Upload Log` tab does not exist). Set this if the tab is ever renamed. |
 | `YOUTUBE_API_KEY` / `YOUTUBE_CHANNEL_ID` | Channel id starts with `UC`. |
 | `N8N_BASE_URL` / `N8N_API_KEY` | n8n REST API, auth header `X-N8N-API-KEY`. |
+| `N8N_WORKFLOW_PREFIX` | **Optional**, defaults to `Path `. Any n8n workflow whose name starts with this is auto-watched on the health board — so adding `Path 3 - …` needs no code change. |
+| `N8N_EXTRA_WORKFLOWS` | **Optional**, defaults to `View Count Tracker`. Comma-separated exact names of non-path workflows to also watch. |
+| `N8N_WATCHED_WORKFLOWS` | **Optional**. Comma-separated exact names — if set, an explicit allow-list that **disables** prefix auto-discovery (full manual control). |
 | `DASHBOARD_USER` / `DASHBOARD_PASSWORD` | Phase 2 access gate. The single login the `/login` page checks against (constant-time compare). |
 | `SESSION_SECRET` | Phase 2. HMAC key that signs the `the90th_session` cookie. Use a long random string (e.g. `openssl rand -hex 32`). |
 
@@ -54,12 +57,16 @@ Live in `.env.local` (already populated) and must be set in Vercel before deploy
 ## Data-layer specifics (learned from the live APIs)
 - **Sheets**: data is on `Sheet1`, columns A:K = Upload Date, Video ID, Title, Path, Home Team,
   Away Team, Venue, Duration, Upload Key, Views 24h, Views 48h. We read `A2:K` (skip header) and
-  drop rows with no Video ID.
+  drop rows with no Video ID. **Upload Key** encodes recap vs preview: keys look like
+  `fixture-1539002-recap` / `fixture-1489383-preview`; `lib/sheets.ts#inferKind` derives
+  `UploadRow.kind` (`recap`/`preview`/`unknown`) from it (empty key → `unknown`).
 - **n8n**: the executions endpoint with `includeData=false` returns only `workflowId` (no name).
   `lib/n8n.ts` fetches `/api/v1/workflows` to map name→id, picks the newest execution per id, and
   for *errored* ones fetches `/api/v1/executions/{id}?includeData=true` to read the real message at
-  `data.resultData.error.message`. The three watched workflows: `Path 1 - Match Preview`,
-  `Path 2 - FIFA Commentary`, `View Count Tracker`.
+  `data.resultData.error.message`. The watched set is **resolved dynamically** (`resolveWatchedNames`):
+  by default any workflow named `Path N - …` plus the `View Count Tracker` extra — so new paths
+  appear with no code change. Inactive workflows are still watched (a paused path shows); junk like
+  the inactive `My workflow` is excluded by the prefix. Configurable via the `N8N_*` env vars above.
 
 ## Conventions
 - TypeScript strict. Shared types in `types/index.ts`; all imports use the `@/*` alias.

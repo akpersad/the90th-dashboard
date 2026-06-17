@@ -6,6 +6,14 @@ interface WorkflowStatusProps {
   loading: boolean;
 }
 
+// One column on mobile (primary target), two on small screens, three from large
+// up. Cards wrap onto new rows, so any number of watched workflows lays out
+// cleanly — adding Path 3, 4, … needs no change here.
+const GRID_CLASS = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
+
+// Skeleton count for first paint, before the real workflow list arrives.
+const SKELETON_COUNT = 3;
+
 const STATUS_STYLES: Record<
   WorkflowExecutionStatus,
   { border: string; dot: string; label: string; labelText: string }
@@ -40,8 +48,8 @@ export default function WorkflowStatus({ workflows, loading }: WorkflowStatusPro
   if (loading) {
     return (
       <section aria-label="Workflow status" aria-busy="true">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[0, 1, 2].map((i) => (
+        <div className={GRID_CLASS}>
+          {Array.from({ length: SKELETON_COUNT }, (_, i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl bg-gray-800" />
           ))}
         </div>
@@ -51,7 +59,7 @@ export default function WorkflowStatus({ workflows, loading }: WorkflowStatusPro
 
   return (
     <section aria-label="Workflow status">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className={GRID_CLASS}>
         {workflows.map((wf) => {
           const styles = STATUS_STYLES[wf.status];
           return (
