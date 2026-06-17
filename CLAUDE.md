@@ -57,16 +57,19 @@ Live in `.env.local` (already populated) and must be set in Vercel before deploy
 ## Data-layer specifics (learned from the live APIs)
 - **Sheets**: data is on `Sheet1`, columns A:K = Upload Date, Video ID, Title, Path, Home Team,
   Away Team, Venue, Duration, Upload Key, Views 24h, Views 48h. We read `A2:K` (skip header) and
-  drop rows with no Video ID. **Upload Key** encodes recap vs preview: keys look like
-  `fixture-1539002-recap` / `fixture-1489383-preview`; `lib/sheets.ts#inferKind` derives
-  `UploadRow.kind` (`recap`/`preview`/`unknown`) from it (empty key → `unknown`).
+  drop rows with no Video ID. **Upload Key** encodes the video kind: keys look like
+  `fixture-1539002-recap` / `fixture-1489383-preview` / `stats-1489381` / `rating-1489382`;
+  `lib/sheets.ts#inferKind` derives `UploadRow.kind` (`recap`/`preview`/`stats`/`rating`/`unknown`)
+  from it (empty key → `unknown`).
 - **n8n**: the executions endpoint with `includeData=false` returns only `workflowId` (no name).
   `lib/n8n.ts` fetches `/api/v1/workflows` to map name→id, picks the newest execution per id, and
   for *errored* ones fetches `/api/v1/executions/{id}?includeData=true` to read the real message at
   `data.resultData.error.message`. The watched set is **resolved dynamically** (`resolveWatchedNames`):
   by default any workflow named `Path N - …` plus the `View Count Tracker` extra — so new paths
-  appear with no code change. Inactive workflows are still watched (a paused path shows); junk like
-  the inactive `My workflow` is excluded by the prefix. Configurable via the `N8N_*` env vars above.
+  appear with no code change. **Only published (active) workflows are shown** — the resolved watched
+  set is filtered to `active === true`, so a paused/unpublished path drops off until republished;
+  junk like the inactive `My workflow` is excluded by both the prefix and the active filter.
+  Configurable via the `N8N_*` env vars above.
 
 ## Conventions
 - TypeScript strict. Shared types in `types/index.ts`; all imports use the `@/*` alias.

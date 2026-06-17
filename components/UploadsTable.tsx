@@ -67,11 +67,13 @@ function pathPillClass(path: number): string {
   return PATH_PALETTE[(path - 1) % PATH_PALETTE.length];
 }
 
-// Recap vs preview is rendered as a subtle outlined chip so it reads as metadata
+// The video kind is rendered as a subtle outlined chip so it reads as metadata
 // distinct from the (solid) path pill. "unknown" (no Upload Key) renders nothing.
 const KIND_META: Record<VideoKind, { label: string; chip: string } | null> = {
   recap: { label: "Recap", chip: "border-amber-700/60 text-amber-300" },
   preview: { label: "Preview", chip: "border-sky-700/60 text-sky-300" },
+  stats: { label: "Stats", chip: "border-emerald-700/60 text-emerald-300" },
+  rating: { label: "Rating", chip: "border-violet-700/60 text-violet-300" },
   unknown: null,
 };
 
@@ -91,6 +93,8 @@ const KIND_FILTERS: { value: KindFilter; label: string }[] = [
   { value: "all", label: "All Types" },
   { value: "recap", label: "Recap" },
   { value: "preview", label: "Preview" },
+  { value: "stats", label: "Stats" },
+  { value: "rating", label: "Rating" },
 ];
 
 export default function UploadsTable({

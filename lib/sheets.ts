@@ -2,14 +2,17 @@ import { google } from "googleapis";
 import { UploadRow, VideoKind } from "@/types";
 
 /**
- * Infer whether a video is a recap or a preview from its Upload Key.
- * Keys look like "fixture-1539002-recap" / "fixture-1489383-preview"; older rows
- * have no key, so default to "unknown". Match is case-insensitive.
+ * Infer a video's kind from its Upload Key. Keys carry a recognisable token, e.g.
+ * "fixture-1539002-recap", "fixture-1489383-preview", "stats-1489381",
+ * "rating-1489382"; older rows have no key, so default to "unknown". Match is
+ * case-insensitive.
  */
 function inferKind(uploadKey: string): VideoKind {
   const key = uploadKey.toLowerCase();
   if (key.includes("recap")) return "recap";
   if (key.includes("preview")) return "preview";
+  if (key.includes("stats")) return "stats";
+  if (key.includes("rating")) return "rating";
   return "unknown";
 }
 

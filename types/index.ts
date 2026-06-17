@@ -6,11 +6,11 @@ export interface ChannelStats {
 }
 
 /**
- * Whether a logged video is a match recap or a match preview. Inferred from the
- * Upload Key suffix (e.g. "fixture-1539002-recap"). "unknown" when the key is
- * empty or doesn't carry a recognisable suffix.
+ * What kind of video a logged row is. Inferred from the Upload Key prefix/suffix
+ * (e.g. "fixture-1539002-recap", "stats-1489381", "rating-1489382"). "unknown"
+ * when the key is empty or doesn't carry a recognisable token.
  */
-export type VideoKind = "recap" | "preview" | "unknown";
+export type VideoKind = "recap" | "preview" | "stats" | "rating" | "unknown";
 
 export interface UploadRow {
   uploadDate: string; // ISO datetime string, e.g. "2026-06-16T11:08:33.760-04:00"
@@ -22,7 +22,7 @@ export interface UploadRow {
   venue: string;
   duration: number; // seconds, may be decimal
   uploadKey: string;
-  kind: VideoKind; // recap | preview, inferred from uploadKey
+  kind: VideoKind; // recap | preview | stats | rating, inferred from uploadKey
   views24h: number | null; // null if cell is empty
   views48h: number | null; // null if cell is empty
 }

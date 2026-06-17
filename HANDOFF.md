@@ -179,6 +179,7 @@ This is the one step that can't be done from here — it requires the user's Ver
     with **zero code change**), sorted by path number, plus configured extras (`View Count Tracker`).
   - `active`/inactive is deliberately NOT a filter (a paused Path 2 still shows; junk like the
     inactive "My workflow" is excluded because it doesn't match the prefix and isn't an extra).
+    **⚠️ Superseded in Phase 5 — the watched set is now filtered to active (published) workflows.**
   - Env overrides (all optional): `N8N_WORKFLOW_PREFIX`, `N8N_EXTRA_WORKFLOWS` (comma list),
     `N8N_WATCHED_WORKFLOWS` (comma list = full manual allow-list, disables auto-discovery).
   - Bumped the executions fetch `limit` 100 → 250 so a high-frequency workflow can't push a quieter
@@ -201,6 +202,36 @@ naming convention.)
 
 ### Env added (optional — all have safe defaults; document in Vercel if used)
 `N8N_WORKFLOW_PREFIX`, `N8N_EXTRA_WORKFLOWS`, `N8N_WATCHED_WORKFLOWS`. See CLAUDE.md env table.
+
+---
+
+## ✅ Phase 5 — Stats/rating kinds + published-only workflows  (COMPLETE)
+
+**Branch:** `feat/new-video-kinds-active-workflows` (off `main`).
+
+### What was built
+- **New video kinds: `stats` + `rating`.** The Upload Key now also carries `stats-…` /
+  `rating-…` keys (e.g. `stats-1489381`, `rating-1489382`). Extended `VideoKind` to
+  `"recap" | "preview" | "stats" | "rating" | "unknown"` (`types/index.ts`); `inferKind`
+  (`lib/sheets.ts`) matches `stats`/`rating` after `recap`/`preview` (case-insensitive,
+  `includes`). `UploadsTable` adds chips (stats = emerald, rating = violet — distinct from
+  recap = amber, preview = sky) and **Stats / Rating** filter pills. Empty-state copy and the
+  unknown-renders-nothing logic already generalised, so no other UI changes.
+- **Published-only workflow health.** `lib/n8n.ts` now hides unpublished/paused workflows.
+  Replaced `getWorkflowNameToId` with `getWorkflows` (returns `{name, id, active}`);
+  `getWorkflowHealth` resolves the watched set against all workflows, then filters to
+  `active === true`. Applies to **both** auto-discovery and the explicit `N8N_WATCHED_WORKFLOWS`
+  allow-list. This reverses the Phase 4 "inactive still shows" behaviour.
+  - **Note on semantics:** `active` (published toggle) is independent of execution `status`. A
+    *failed* run keeps `active: true` → still shows on the board as **error/red** with its message.
+    Only a workflow explicitly turned off in n8n disappears.
+
+### Verified
+- `npm run lint` clean; `npm run build` passes (TS strict).
+
+### Docs updated
+- `CLAUDE.md` (data-layer n8n note + Upload Key kind list), `README.md` (workflow bullet),
+  this file.
 
 ---
 

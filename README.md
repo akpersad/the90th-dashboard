@@ -6,8 +6,9 @@ behind a password. Built for the channel owner to answer three questions at a gl
 
 1. **Are we growing?** — live channel stats (subscribers toward the 1,000 monetization goal,
    total views, videos published, avg views per Short) from the YouTube Data API v3.
-2. **Is the automation running?** — latest execution status of the three n8n workflows
-   (`Path 1 - Match Preview`, `Path 2 - FIFA Commentary`, `View Count Tracker`).
+2. **Is the automation running?** — latest execution status of the **published** n8n workflows,
+   auto-discovered by name (any `Path N - …`, e.g. `Path 1 - Match Preview`, plus
+   `View Count Tracker`). Unpublished/paused workflows are hidden until republished.
 3. **What shipped?** — the full upload log, read from a Google Sheet via a service account.
 
 All data is fetched **server-side on each request** through internal `/api/*` routes; the client
